@@ -25,7 +25,7 @@ export default function ProductCard({ product, index = 0 }) {
               <span>{quantity}</span>
               <button type="button" onClick={() => changeQuantity(product.id, 1)} aria-label={`Add one ${product.name}`}>+</button>
             </div>
-          : <button className="add-button" type="button" onClick={() => addItem(product)} aria-label={`Add ${product.name} to cart`}><Plus size={19} /> ADD</button>}
+          : <button className="add-button" type="button" onClick={() => addItem(product)} disabled={product.stock === 0} aria-label={product.stock === 0 ? `${product.name} is out of stock` : `Add ${product.name} to cart`}>{product.stock === 0 ? 'SOLD OUT' : <><Plus size={19} /> ADD</>}</button>}
       </div>
       <div className="product-info">
         <h3>{product.name}</h3>

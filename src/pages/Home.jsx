@@ -5,9 +5,12 @@ import { useSearchParams } from 'react-router-dom';
 import CategoryTile from '../components/CategoryTile.jsx';
 import ProductCard from '../components/ProductCard.jsx';
 import { categories, fallbackImage, products, productImage } from '../data.js';
+import { getProducts } from '../services/api.js';
 
 export default function Home({ search, setSearch }) {
   const [selectedCategory, setSelectedCategory] = useState('All');
+  const [catalogue, setCatalogue] = useState(products);
+  const [catalogueError, setCatalogueError] = useState('');
   const [searchParams] = useSearchParams();
 
   useEffect(() => {
@@ -15,12 +18,27 @@ export default function Home({ search, setSearch }) {
     if (query !== null) setSearch(query);
   }, [searchParams, setSearch]);
 
-  const filteredProducts = useMemo(() => products.filter((product) => {
+  useEffect(() => {
+    let active = true;
+    getProducts()
+      .then((items) => {
+        if (active) {
+          setCatalogue(items);
+          setCatalogueError('');
+        }
+      })
+      .catch((error) => {
+        if (active) setCatalogueError(`Catalogue API unavailable: ${error.message}`);
+      });
+    return () => { active = false; };
+  }, []);
+
+  const filteredProducts = useMemo(() => catalogue.filter((product) => {
     const matchesCategory = selectedCategory === 'All' || product.category === selectedCategory;
     const query = search.trim().toLowerCase();
     const matchesSearch = !query || product.name.toLowerCase().includes(query) || product.category.toLowerCase().includes(query) || product.detail.toLowerCase().includes(query);
     return matchesCategory && matchesSearch;
-  }), [search, selectedCategory]);
+  }), [catalogue, search, selectedCategory]);
 
   const showProducts = (category = 'All') => {
     setSelectedCategory(category);
@@ -68,6 +86,7 @@ export default function Home({ search, setSearch }) {
           <div><span className="eyebrow">{search ? 'YOUR SEARCH, SORTED' : 'THE NEIGHBOURHOOD FAVOURITES'}</span><h2>{search ? 'Search results' : selectedCategory === 'All' ? <>Popular <em>near you</em></> : <>{selectedCategory} <em>near you</em></>}</h2></div>
           <div className="product-heading-aside"><span>Handpicked for your everyday</span><span className="heading-sparkle">✳</span></div>
         </div>
+        {catalogueError && <p className="catalogue-api-error" role="alert">{catalogueError} Start the API server to load the live catalogue.</p>}
         {filteredProducts.length
           ? <div className="product-grid">{filteredProducts.map((product, index) => <ProductCard key={product.id} product={product} index={index} />)}</div>
           : <div className="empty-search"><span>🔎</span><h3>No quick finds this time</h3><p>Try a different product or category name.</p><button className="button button-dark" onClick={() => { setSearch(''); setSelectedCategory('All'); }}>Clear filters</button></div>}
