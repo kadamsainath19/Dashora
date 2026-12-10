@@ -2,11 +2,17 @@ import { ArrowLeft, ShieldCheck } from 'lucide-react';
 import { useState } from 'react';
 import { Link, Navigate, useNavigate } from 'react-router-dom';
 import OrderSummary from '../components/OrderSummary.jsx';
+import { useAuth } from '../context/AuthContext.jsx';
 import { useCart } from '../context/CartContext.jsx';
 
 export default function Checkout() {
   const { items, subtotal } = useCart();
-  const [form, setForm] = useState({ name: '', phone: '', address: '' });
+  const { user } = useAuth();
+  const [form, setForm] = useState(() => ({
+    name: user?.name || '',
+    phone: user?.phone || '',
+    address: user?.address || '',
+  }));
   const [error, setError] = useState('');
   const navigate = useNavigate();
 
